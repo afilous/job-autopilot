@@ -119,7 +119,11 @@ async function loadFeeds(supabase) {
 async function fetchFeed(feed) {
   try {
     const res = await fetch(feed.feed_url, {
-      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; JobAutopilot/1.0)', Accept: 'application/rss+xml, application/xml, text/xml' },
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+        Accept: 'application/rss+xml, application/xml;q=0.9, text/xml;q=0.8, */*;q=0.5',
+        'Accept-Language': 'en-US,en;q=0.9',
+      },
       signal: AbortSignal.timeout(20000),
     });
     if (!res.ok) { log(`  ⚠ ${feed.name}: HTTP ${res.status}`); return null; }

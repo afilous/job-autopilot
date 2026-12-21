@@ -1,0 +1,48 @@
+name: Job Autopilot - Discover LinkedIn Jobs
+
+# Searches LinkedIn's public job search (no login, no key, no cost) for the target
+# titles in the Bay Area and remote US, inserts new jobs with real locations, and
+# lets resolve-linkedin.yml find the employer's own posting link.
+# LinkedIn throttles datacenter IPs. If a run is blocked it says so in the log and
+# in run_log (script = discover-linkedin, errors = 1) rather than failing quietly.
+
+on:
+  schedule:
+    - cron: "0 15 * * 1-5"   # weekdays 15:00 UTC, an hour before discover-jobs
+  workflow_dispatch:
+    inputs:
+      window:
+        description: 'Posted within: r86400 (24h), r604800 (week), r2592000 (month)'
+        required: false
+        default: 'r86400'
+      pages:
+        description: 'Pages of 25 results per keyword and location (1-4)'
+        required: false
+        default: '2'
+      dry_run:
+        description: 'Dry run: print what would be inserted, write nothing'
+        required: false
+        default: false
+        type: boolean
+
+jobs:
+  discover:
+    name: Discover via LinkedIn public search
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+      - run: npm install
+
+      - name: Run LinkedIn discovery
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+          LINKEDIN_WINDOW: ${{ github.event.inputs.window || 'r86400' }}
+          LINKEDIN_PAGES: ${{ github.event.inputs.pages || '2' }}
+          DRY_RUN: ${{ github.event.inputs.dry_run || 'false' }}
+        run: node discover-linkedin.js
